@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Dashboard — RCSA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body style="background:var(--bg)">
+  <header class="topbar">
+    <div class="brand"><div class="brand-dot"></div>RCSA · Research Dashboard</div>
+    <div style="display:flex; align-items:center; gap:20px">
+      <span class="topbar-r" id="liveClock"></span>
+      <a href="{{ url_for('admin_logout') }}" class="admin-logout">Sign out</a>
+    </div>
+  </header>
+
+  <div class="admin-wrap">
+
+    <div class="admin-head">
+      <div class="eyebrow">Research Administration</div>
+      <h1>Study overview</h1>
+    </div>
+
+    <!-- KPI grid -->
+    <div class="kpi-grid">
+      <div class="kpi blue">
+        <div class="kpi-val">{{ kpis.total_participants }}</div>
+        <div class="kpi-lbl">Total participants</div>
+      </div>
+      <div class="kpi green">
+        <div class="kpi-val">{{ kpis.completed }}</div>
+        <div class="kpi-lbl">Completed</div>
+      </div>
+      <div class="kpi amber">
+        <div class="kpi-val">{{ kpis.incomplete }}</div>
+        <div class="kpi-lbl">Incomplete</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val">{{ kpis.truthful }}</div>
+        <div class="kpi-lbl">Truth group</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val">{{ kpis.deceptive }}</div>
+        <div class="kpi-lbl">Deception group</div>
+      </div>
+      <div class="kpi green">
+        <div class="kpi-val">{{ kpis.attn_pass }}</div>
+        <div class="kpi-lbl">Attn. check pass</div>
+      </div>
+      <div class="kpi red">
+        <div class="kpi-val">{{ kpis.attn_fail }}</div>
+        <div class="kpi-lbl">Attn. check fail</div>
+      </div>
+      <div class="kpi blue">
+        <div class="kpi-val">{{ kpis.total_responses }}</div>
+        <div class="kpi-lbl">Total responses</div>
+      </div>
+    </div>
+
+    <!-- Section & group latency -->
+    <div class="two-col">
+      <!-- Per-section timing -->
+      <div>
+        <div class="sec-title">Avg. response time by section</div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Section</th><th>Avg time</th><th>Avg edits</th><th>Responses</th></tr></thead>
+            <tbody>
+              {% for row in section_times %}
+              <tr>
+                <td>{{ row['section'] }}</td>
+                <td>{{ "%.1f"|format(row['avg_ms']/1000) }}s</td>
+                <td>{{ row['avg_edits'] }}</td>
+                <td>{{ row['cnt'] }}</td>
+              </tr>
+              {% else %}
+              <tr><td colspan="4" style="text-align:center;color:var(--t3);padding:20px">No data yet</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Per-group latency -->
+      <div>
+        <div class="sec-title">Avg. response time by condition</div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Condition</th><th>Avg time</th><th>Avg edits</th></tr></thead>
+            <tbody>
+              {% for row in group_latency %}
+              <tr>
+                <td>
+                  {% if row['condition_group'] == 'truthful' %}
+                    <span class="badge badge-truth">Truthful</span>
+                  {% else %}
+                    <span class="badge badge-decept">Deceptive</span>
+                  {% endif %}
+                </td>
+                <td>{{ "%.1f"|format(row['avg_ms']/1000) }}s</td>
+                <td>{{ row['avg_edits'] }}</td>
+              </tr>
+              {% else %}
+              <tr><td colspan="3" style="text-align:center;color:var(--t3);padding:20px">No data yet</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent participants -->
+    <div class="sec-title">Recent participants</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Participant ID</th>
+            <th>Condition</th>
+            <th>Started</th>
+            <th>Status</th>
+            <th>Attention</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in recent %}
+          <tr>
+            <td style="font-weight:500; color:var(--t1)">{{ p['participant_id'] }}</td>
+            <td>
+              {% if p['condition_group'] == 'truthful' %}
+                <span class="badge badge-truth">Truthful</span>
+              {% else %}
+                <span class="badge badge-decept">Deceptive</span>
+              {% endif %}
+            </td>
+            <td>{{ p['started_at'][:16].replace('T',' ') }}</td>
+            <td>
+              {% if p['completed'] %}
+                <span class="badge badge-done">Complete</span>
+              {% else %}
+                <span class="badge badge-pend">Pending</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if p['attention_pass'] is none %}
+                <span class="badge badge-na">—</span>
+              {% elif p['attention_pass'] %}
+                <span class="badge badge-pass">Pass</span>
+              {% else %}
+                <span class="badge badge-fail">Fail</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" style="text-align:center;color:var(--t3);padding:24px">No participants yet</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Data exports -->
+    <div class="sec-title">Data exports</div>
+    <p style="font-size:.84rem; color:var(--t2); margin-bottom:4px">
+      Download collected data as CSV for NLP and machine learning pipelines.
+    </p>
+    <div class="export-row">
+      <a href="{{ url_for('export_full') }}"  class="btn btn-ghost">⬇ Full dataset</a>
+      <a href="{{ url_for('export_pairs') }}" class="btn btn-ghost">⬇ Semantic pairs only</a>
+      <a href="{{ url_for('export_valid') }}" class="btn btn-ghost">⬇ Valid participants only</a>
+    </div>
+
+    <div class="refresh-note">Auto-refresh in <span id="cd">30</span>s</div>
+  </div>
+
+  <script>
+    // Live clock
+    const clockEl = document.getElementById("liveClock");
+    setInterval(() => { clockEl.textContent = new Date().toLocaleTimeString(); }, 1000);
+    clockEl.textContent = new Date().toLocaleTimeString();
+
+    // Auto-refresh countdown
+    let s = 30;
+    const cdEl = document.getElementById("cd");
+    setInterval(() => { cdEl.textContent = --s; if (s <= 0) location.reload(); }, 1000);
+  </script>
+</body>
+</html>

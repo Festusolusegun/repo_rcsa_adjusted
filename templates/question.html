@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Question {{ qnum }} — RCSA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="page">
+
+  <header class="topbar">
+    <div class="brand"><div class="brand-dot"></div>RCSA · Response Consistency Study</div>
+    <span class="topbar-r" id="clock">00:00</span>
+  </header>
+
+  <main class="center">
+    <div class="card">
+
+      <!-- Progress bar -->
+      <div class="prog-wrap">
+        <div class="prog-meta">
+          <span class="prog-label">Progress</span>
+          <span class="prog-count">{{ qnum }} / {{ total }}</span>
+        </div>
+        <div class="prog-track">
+          <div class="prog-fill" style="width:{{ progress }}%"></div>
+        </div>
+      </div>
+
+      <!-- Section badge -->
+      <div class="sec-badge {% if question.section == 'X' %}attn{% endif %}">
+        {% if question.section == 'X' %}⚠ {% endif %}
+        Section {{ question.section }} — {{ section_name }}
+      </div>
+
+      <!-- Question text -->
+      <div class="q-text {% if question.section == 'X' %}attn{% endif %}">
+        {{ question.text }}
+      </div>
+      <div class="q-hint">{{ question.hint }}</div>
+
+      <!-- Flash messages -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <ul class="flashes">
+            {% for cat, msg in messages %}
+              <li class="flash flash-{{ cat }}">{{ msg }}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      {% endwith %}
+
+      <!-- Answer form -->
+      <form method="POST" action="{{ url_for('submit') }}" id="surveyForm" autocomplete="off">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="answer-wrap">
+          <textarea name="answer" id="answerBox" rows="5"
+                    placeholder="Type your response here…"
+                    required minlength="1"></textarea>
+
+          <div class="meta-row">
+            <span class="char-count"><span id="charCount">0</span> characters</span>
+            <div class="timer-badge">
+              <div class="timer-dot"></div>
+              <span id="elapsed">0s</span>
+            </div>
+          </div>
+          <div class="save-status" id="saveStatus"></div>
+          <div class="len-hint" id="lenHint">Enter your response above</div>
+        </div>
+
+        <!-- Hidden behavioral telemetry fields -->
+        <input type="hidden" name="response_time"   id="responseTime"   value="0">
+        <input type="hidden" name="edit_count"       id="editCount"       value="0">
+        <input type="hidden" name="backspace_count"  id="backspaceCount"  value="0">
+        <input type="hidden" name="autosaved"        id="autosavedFlag"   value="0">
+
+        <button type="submit" class="btn btn-primary" id="submitBtn" disabled>
+          {% if qnum == total %}Submit final answer ✓{% else %}Next question →{% endif %}
+        </button>
+      </form>
+
+    </div>
+  </main>
+
+  <!-- Back-navigation block overlay -->
+  <div class="nav-block" id="navBlock">
+    <div class="nav-block-inner">
+      <h3>⚠ Navigation disabled</h3>
+      <p>To maintain study integrity, you cannot navigate backward during the questionnaire. Please continue answering questions in order.</p>
+      <button class="btn btn-ghost" onclick="document.getElementById('navBlock').classList.remove('show')">
+        Continue study
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  // ── Constants ──────────────────────────────────────────────────────────────
+  const QUESTION_ID   = {{ question.id }};
+  const AUTOSAVE_URL  = "{{ url_for('autosave') }}";
+  const AUTOSAVE_MS   = 8000;        // every 8 seconds
+  const MIN_CHARS     = 1;
+
+  // ── Elements ───────────────────────────────────────────────────────────────
+  const answerBox     = document.getElementById("answerBox");
+  const charCountEl   = document.getElementById("charCount");
+  const elapsedEl     = document.getElementById("elapsed");
+  const clockEl       = document.getElementById("clock");
+  const submitBtn     = document.getElementById("submitBtn");
+  const lenHint       = document.getElementById("lenHint");
+  const saveStatus    = document.getElementById("saveStatus");
+  const responseTime  = document.getElementById("responseTime");
+  const editInput     = document.getElementById("editCount");
+  const backInput     = document.getElementById("backspaceCount");
+  const autosavedFlag = document.getElementById("autosavedFlag");
+  const form          = document.getElementById("surveyForm");
+
+  // ── Timing ─────────────────────────────────────────────────────────────────
+  const startTime = Date.now();
+
+  function pad(n) { return String(n).padStart(2, "0"); }
+  function formatMs(ms) {
+    const s = Math.floor(ms / 1000);
+    return `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
+  }
+
+  const clockTimer = setInterval(() => {
+    const elapsed = Date.now() - startTime;
+    clockEl.textContent  = formatMs(elapsed);
+    elapsedEl.textContent = `${Math.floor(elapsed / 1000)}s`;
+    responseTime.value   = elapsed;
+  }, 500);
+
+  // ── Behavioral counters ────────────────────────────────────────────────────
+  let edits = 0, backs = 0;
+
+  answerBox.addEventListener("input", () => {
+    edits++;
+    editInput.value = edits;
+    const len = answerBox.value.trim().length;
+    charCountEl.textContent = len;
+
+    if (len >= MIN_CHARS) {
+      submitBtn.disabled = false;
+      lenHint.textContent = "✓ Ready to submit";
+      lenHint.className   = "len-hint ok";
+    } else {
+      submitBtn.disabled = true;
+      lenHint.textContent = `Minimum ${MIN_CHARS} character${MIN_CHARS > 1 ? "s" : ""} required`;
+      lenHint.className   = "len-hint";
+    }
+  });
+
+  answerBox.addEventListener("keydown", e => {
+    if (e.key === "Backspace" || e.key === "Delete") {
+      backs++;
+      backInput.value = backs;
+    }
+  });
+
+  // ── Autosave ───────────────────────────────────────────────────────────────
+  let lastSaved = "";
+
+  async function doAutosave() {
+    const draft = answerBox.value.trim();
+    if (!draft || draft === lastSaved) return;
+
+    saveStatus.textContent = "Saving draft…";
+    saveStatus.className   = "save-status saving";
+
+    try {
+      const res = await fetch(AUTOSAVE_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question_id: QUESTION_ID, draft })
+      });
+      if (res.ok) {
+        lastSaved = draft;
+        autosavedFlag.value    = "1";
+        saveStatus.textContent = "Draft saved";
+        saveStatus.className   = "save-status saved";
+      }
+    } catch {
+      saveStatus.textContent = "";
+      saveStatus.className   = "save-status";
+    }
+  }
+
+  setInterval(doAutosave, AUTOSAVE_MS);
+
+  // ── Submit guard ───────────────────────────────────────────────────────────
+  let submitted = false;
+
+  form.addEventListener("submit", e => {
+    if (submitted) { e.preventDefault(); return; }
+    clearInterval(clockTimer);
+    responseTime.value    = Date.now() - startTime;
+    submitBtn.disabled    = true;
+    submitBtn.textContent = "Saving…";
+    submitted = true;
+  });
+
+  // ── Back-navigation block ──────────────────────────────────────────────────
+  history.pushState(null, "", window.location.href);
+  window.addEventListener("popstate", () => {
+    history.pushState(null, "", window.location.href);
+    document.getElementById("navBlock").classList.add("show");
+  });
+
+  // ── Focus ──────────────────────────────────────────────────────────────────
+  answerBox.focus();
+})();
+</script>
+
+</body>
+</html>

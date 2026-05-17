@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Consent — RCSA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <div class="brand"><div class="brand-dot"></div>RCSA · Response Consistency Study</div>
+    <span class="topbar-r">Step 1 of 3</span>
+  </header>
+  <main class="center">
+    <div class="card">
+      <div class="eyebrow">Informed Consent</div>
+      <h1>Before we begin</h1>
+      <p>This study investigates <em>semantic and behavioural consistency</em> in structured questionnaire responses. Your participation contributes to academic research on how people communicate.</p>
+
+      <ul class="consent-list">
+        <li>Participation is entirely voluntary. You may withdraw at any time without penalty.</li>
+        <li>All responses are anonymised and linked only to a random participant ID.</li>
+        <li>Behavioural metadata (response timing, edit counts) will be recorded alongside your answers.</li>
+        <li>This study does not claim to detect lies and makes no assertion about any individual's honesty.</li>
+        <li>Data will be used solely for academic research and published in aggregate, anonymised form only.</li>
+        <li>The questionnaire contains approximately 32 items and takes 15–25 minutes.</li>
+      </ul>
+
+      <div class="notice notice-amber">
+        ⚠ After consenting, you will be randomly assigned to a response condition and given specific instructions. Please follow them carefully throughout the entire session.
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <ul class="flashes">
+            {% for cat, msg in messages %}
+              <li class="flash flash-{{ cat }}">{{ msg }}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      {% endwith %}
+
+      <form method="POST" action="/start">
+        {{ form.hidden_tag() }}
+        <button type="submit" class="btn btn-primary">I understand and consent — Begin →</button>
+      </form>
+    </div>
+  </main>
+</div>
+</body>
+</html>

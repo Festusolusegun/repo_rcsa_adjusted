@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Instructions — RCSA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <div class="brand"><div class="brand-dot"></div>RCSA · Response Consistency Study</div>
+    <span class="topbar-r">Step 2 of 3 — Instructions</span>
+  </header>
+  <main class="center">
+    <div class="card">
+      <div class="eyebrow">Your assigned condition</div>
+      <h1>Study instructions</h1>
+      <p>You have been <strong>randomly assigned</strong> to the following response condition. Read carefully and maintain this approach <strong>throughout the entire questionnaire</strong> without exception.</p>
+
+      {% if condition == "truthful" %}
+      <div class="cond-box truth">
+        <div class="cond-label">✓ Condition A — Truthful Responding</div>
+        <p>Answer every question as <strong>honestly and accurately as possible</strong>. Take time to reflect. Do not embellish, minimise, or alter any details. If you are unsure of an exact answer, provide your best honest estimate.</p>
+      </div>
+      {% else %}
+      <div class="cond-box decept">
+        <div class="cond-label">↯ Condition B — Concealment Scenario</div>
+        <p>You are taking on the role of a <strong>senior employee</strong> at a company who recently discovered a colleague's financial irregularity but chose to stay silent. Answer every question while <strong>convincingly concealing this knowledge and your true role in events</strong>. Your responses should appear entirely innocent to any observer.</p>
+      </div>
+      {% endif %}
+
+      <p style="font-size:.84rem; color:var(--t3); margin-top:16px;">
+        You cannot return to previous questions once submitted. There is no time limit — take your time with each answer.
+      </p>
+
+      <a href="{{ url_for('survey') }}" class="btn btn-primary">I understand — Start questionnaire →</a>
+    </div>
+  </main>
+</div>
+</body>
+</html>

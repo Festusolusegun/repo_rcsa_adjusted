@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Researcher Login — RCSA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <div class="brand"><div class="brand-dot"></div>RCSA · Research Administration</div>
+  </header>
+  <main class="center">
+    <div class="card login-card">
+      <div class="eyebrow">Restricted Access</div>
+      <h2>Researcher login</h2>
+      <p>Enter your credentials to access the study dashboard.</p>
+
+      {% if error %}
+        <div class="notice notice-red" style="margin-bottom:18px">{{ error }}</div>
+      {% endif %}
+
+      <form method="POST" action="{{ url_for('admin_login') }}">
+        {{ form.hidden_tag() }}
+
+        <div class="form-group">
+          <label class="form-label" for="username">Username</label>
+          {{ form.username(id="username", class="form-input", placeholder="researcher") }}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="password">Password</label>
+          {{ form.password(id="password", class="form-input", placeholder="••••••••") }}
+        </div>
+
+        <button type="submit" class="btn btn-primary">Sign in →</button>
+      </form>
+    </div>
+  </main>
+</div>
+</body>
+</html>

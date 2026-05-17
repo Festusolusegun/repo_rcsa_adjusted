@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Complete — RCSA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <div class="brand"><div class="brand-dot"></div>RCSA · Response Consistency Study</div>
+    <span class="topbar-r">Session complete</span>
+  </header>
+  <main class="center">
+    <div class="card" style="text-align:center">
+      <div class="finish-icon" style="margin:0 auto 24px">✓</div>
+      <div class="eyebrow">Study complete</div>
+      <h1>Thank you for participating.</h1>
+      <p>Your responses have been securely recorded. Your anonymous participant ID is:</p>
+
+      <div class="pid-box">{{ participant }}</div>
+
+      {% if attn_pass %}
+        <div class="attn-badge pass">✓ Validity checks passed</div>
+      {% else %}
+        <div class="attn-badge warn">⚠ One or more validity checks were not completed correctly</div>
+      {% endif %}
+
+      <p style="font-size:.83rem; color:var(--t3);">
+        Keep this ID if you wish to withdraw your data. Contact the researcher quoting this code.
+      </p>
+
+      <div class="debrief">
+        <strong style="color:var(--t1)">Debrief Statement</strong><br>
+        This study examined semantic and behavioural consistency patterns in structured questionnaire responses. Some participants were randomly assigned to a concealment condition involving a fictional workplace scenario. This is standard methodology in response-consistency research. No personally identifying information has been retained. Your data will be analysed in aggregate, anonymised form and may appear in academic publications. Thank you for your contribution to this research.
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

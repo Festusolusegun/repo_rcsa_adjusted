@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+*.pyo
+venv/
+.env
+flask_session/
+exports/
+study.db
+*.zip

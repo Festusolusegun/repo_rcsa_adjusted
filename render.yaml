@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: rcsa-study-app
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn wsgi:app --workers 2 --threads 2 --timeout 120
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true          # Render auto-generates a secure random value
+      - key: ADMIN_USER
+        value: admin                 # change this
+      - key: ADMIN_PASS
+        value: rcsa2024!             # CHANGE THIS before deploying
+      - key: FLASK_ENV
+        value: production
+    disk:
+      name: study-data
+      mountPath: /opt/render/project/src
+      sizeGB: 1                      # stores study.db and flask_session/
